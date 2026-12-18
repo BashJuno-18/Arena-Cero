@@ -8,7 +8,7 @@ Todo el contenido es local: **Three.js r160** está incluido en `vendor/`, las f
 las texturas se generan proceduralmente en canvas y el audio se sintetiza con Web Audio API.
 No se necesita conexión a internet ni compilación.
 
-![imagen-del-juego](../instant/images/shooter.png)
+![imagen-del-juego](images/shooter.png)
 
 ## Cómo jugar
 
