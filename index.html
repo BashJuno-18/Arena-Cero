@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ARENA CERO — Simulador de combate</title>
+  <meta name="description" content="Shooter en primera persona 3D. Enfréntate al CENTINELA-07 en una arena cerrada. Flechas para moverte, ESPACIO para disparar." />
+  <meta name="theme-color" content="#04070b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2304070b'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2354e8ff' stroke-width='3'/%3E%3Cpath d='M32 7v14M32 43v14M7 32h14M43 32h14' stroke='%2354e8ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%23ffb257'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="Vista del juego en 3D"></canvas>
+
+    <div class="fx-scanlines" aria-hidden="true"></div>
+    <div class="fx-vignette" aria-hidden="true"></div>
+
+    <!-- ══════════ HUD ══════════ -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-corner top-left">
+        <div class="vitals">
+          <div class="vitals-head">
+            <span class="label">INTEGRIDAD</span>
+            <span id="hp-value" class="value">100</span>
+          </div>
+          <div class="bar health-bar">
+            <div id="hp-bar" class="bar-fill"></div>
+            <div class="bar-ticks"></div>
+          </div>
+          <div class="sub">OPERADOR // V-01</div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="enemy-panel" class="target-panel hidden">
+          <div class="target-head">
+            <span class="target-name"><i class="live-dot"></i>CENTINELA-07</span>
+            <span id="enemy-hp-value" class="target-hp">100</span>
+          </div>
+          <div class="target-bar"><div id="enemy-bar" class="target-fill"></div></div>
+          <div class="target-sub"><span id="enemy-state">RASTREANDO</span><span class="target-tag">HOSTIL</span></div>
+        </div>
+      </div>
+
+      <div class="hud-corner top-right">
+        <div class="stats">
+          <div class="stat"><span class="label">RONDA</span><span id="round-value" class="value">01</span></div>
+          <div class="stat"><span class="label">PUNTOS</span><span id="score-value" class="value">00000</span></div>
+        </div>
+      </div>
+
+      <div id="crosshair" class="crosshair">
+        <span class="ch ch-t"></span>
+        <span class="ch ch-r"></span>
+        <span class="ch ch-b"></span>
+        <span class="ch ch-l"></span>
+        <span class="ch-dot"></span>
+        <span class="lock-ring"></span>
+      </div>
+
+      <div id="hitmarker" class="hitmarker"><span></span><span></span></div>
+
+      <div id="damage-flash" class="damage-flash"></div>
+      <div id="damage-dir" class="damage-dir"><span class="dmg-arrow"></span></div>
+
+      <div class="hud-corner bottom-right">
+        <div class="ammo-panel">
+          <div class="weapon-name">VX-9 <em>VÉRTIGO</em></div>
+          <div class="ammo-readout">
+            <span id="ammo-value" class="ammo-value">30</span>
+            <span class="ammo-sep">/</span>
+            <span class="ammo-reserve">∞</span>
+          </div>
+          <div class="reload-track"><div id="reload-fill" class="reload-fill"></div></div>
+          <div id="ammo-hint" class="ammo-hint">ESPACIO — FUEGO</div>
+        </div>
+      </div>
+
+      <div class="hud-corner bottom-left">
+        <div class="controls-hint">
+          <span><b>↑↓</b> mover</span>
+          <span><b>←→</b> girar</span>
+          <span><b>RATÓN</b> mirar</span>
+          <span><b>ESPACIO</b> disparar</span>
+          <span><b>R</b> recargar</span>
+          <span><b>ESC</b> pausa</span>
+        </div>
+      </div>
+
+      <div id="announce" class="announce"></div>
+      <div class="hud-brackets" aria-hidden="true">
+        <i class="b tl"></i><i class="b tr"></i><i class="b bl"></i><i class="b br"></i>
+      </div>
+    </div>
+
+    <!-- ══════════ MENÚ ══════════ -->
+    <section id="menu" class="screen menu">
+      <div class="menu-inner">
+        <div class="eyebrow"><span class="dot"></span>SIMULACIÓN TÁCTICA · SECTOR 07</div>
+
+        <h1 class="title">ARENA<span>CERO</span></h1>
+
+        <p class="lede">
+          Un operador. Un centinela autónomo. Sin refuerzos.<br />
+          Entra, apunta y sobrevive el mayor número de rondas.
+        </p>
+
+        <div class="controls">
+          <div class="control">
+            <div class="keys"><kbd>↑</kbd><kbd>↓</kbd></div>
+            <div class="control-text"><b>Avanzar / retroceder</b><span>Desplazamiento frontal</span></div>
+          </div>
+          <div class="control">
+            <div class="keys"><kbd>←</kbd><kbd>→</kbd></div>
+            <div class="control-text"><b>Girar la vista</b><span>Orientación del operador</span></div>
+          </div>
+          <div class="control">
+            <div class="keys"><kbd class="wide">ESPACIO</kbd></div>
+            <div class="control-text"><b>Disparar</b><span>Fuego automático mientras mantengas</span></div>
+          </div>
+          <div class="control">
+            <div class="keys"><kbd>R</kbd></div>
+            <div class="control-text"><b>Recargar</b><span>1,4 s · cargador de 30</span></div>
+          </div>
+          <div class="control">
+            <div class="keys"><kbd>A</kbd><kbd>D</kbd></div>
+            <div class="control-text"><b>Desplazamiento lateral</b><span>Esquiva los proyectiles</span></div>
+          </div>
+          <div class="control">
+            <div class="keys"><kbd class="wide">RATÓN</kbd></div>
+            <div class="control-text"><b>Mirar y apuntar</b><span>Mueve el ratón · clic para disparar</span></div>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="start-btn" class="btn primary" type="button">
+            <span>INICIAR COMBATE</span><em>ENTER</em>
+          </button>
+          <div class="menu-note">
+            <span>Auriculares recomendados</span>
+            <span class="sep">·</span>
+            <span>WebGL 2</span>
+          </div>
+        </div>
+
+        <div class="menu-foot">
+          <span>RÉCORD <b id="best-value">00000</b></span>
+          <span>ARENA CERO · v1.0</span>
+        </div>
+      </div>
+      <div class="touch-note">Este simulador está diseñado para teclado y ratón.</div>
+    </section>
+
+    <!-- ══════════ PAUSA ══════════ -->
+    <section id="pause" class="screen compact hidden">
+      <div class="dialog">
+        <div class="eyebrow">SISTEMA EN ESPERA</div>
+        <h2>PAUSA</h2>
+        <p class="dialog-lede">La simulación está congelada.</p>
+        <button id="resume-btn" class="btn primary" type="button"><span>CONTINUAR</span><em>ESC</em></button>
+        <div class="dialog-row">
+          <button id="pause-restart-btn" class="btn ghost" type="button">REINICIAR</button>
+          <button id="pause-menu-btn" class="btn ghost" type="button">MENÚ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ FIN ══════════ -->
+    <section id="over" class="screen compact hidden">
+      <div class="dialog">
+        <div class="eyebrow danger"><span class="dot"></span>SEÑAL PERDIDA</div>
+        <h2>OPERADOR<br />CAÍDO</h2>
+        <div class="result-grid">
+          <div><span>RONDA</span><b id="over-round">01</b></div>
+          <div><span>BAJAS</span><b id="over-kills">0</b></div>
+          <div><span>PUNTOS</span><b id="over-score">0</b></div>
+        </div>
+        <p id="over-best" class="best-line">RÉCORD PERSONAL · 0</p>
+        <button id="retry-btn" class="btn primary" type="button"><span>REINTENTAR</span><em>ENTER</em></button>
+        <button id="over-menu-btn" class="btn ghost" type="button">VOLVER AL MENÚ</button>
+      </div>
+    </section>
+
+    <div id="fade" class="fade"></div>
+    <div id="webgl-error" class="webgl-error hidden">
+      <h2>WebGL no disponible</h2>
+      <p>Este navegador no puede inicializar WebGL 2. Prueba con una versión reciente de Firefox, Chrome o Edge y activa la aceleración por hardware.</p>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
